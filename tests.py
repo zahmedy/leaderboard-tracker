@@ -1,5 +1,5 @@
 import unittest
-from leaderboard import Leaderboard
+from leaderboard import Leaderboard, MultiGameLeaderboard
 
 class TestLeaderboard(unittest.TestCase):
 
@@ -45,6 +45,56 @@ class TestLeaderboard(unittest.TestCase):
         self.lb.reset("Ghost")
         # Still empty
         self.assertEqual(len(self.lb.scores), 0)
+
+
+class TestMultiGameLeaderboard(unittest.TestCase):
+    def setUp(self):
+        self.mlb = MultiGameLeaderboard()
+
+    def test_add_score_separate_games(self):
+        self.mlb.add_score("chess", "Alice", 50)
+        self.mlb.add_score("poker", "Alice", 100)
+
+        chess_top = self.mlb.top("chess", 1)
+        poker_top = self.mlb.top("poker", 1)
+
+        self.assertEqual(chess_top[0], ("Alice", 50))
+        self.assertEqual(poker_top[0], ("Alice", 100))
+
+    def test_same_player_different_games(self):
+        self.mlb.add_score("chess", "Alice", 50)
+        self.mlb.add_score("chess", "Bob", 40)
+        self.mlb.add_score("poker", "Alice", 10)
+
+        chess_top = self.mlb.top("chess", 2)
+        poker_top = self.mlb.top("poker", 1)
+
+        self.assertEqual(chess_top[0], ("Alice", 50))
+        self.assertEqual(poker_top[0], ("Alice", 10))
+
+    def test_reset_only_affects_one_game(self):
+        self.mlb.add_score("chess", "Alice", 50)
+        self.mlb.add_score("poker", "Alice", 80)
+
+        self.mlb.reset("chess", "Alice")
+
+        chess_top = self.mlb.top("chess", 1)
+        poker_top = self.mlb.top("poker", 1)
+
+        # chess: Alice removed → leaderboard may be empty
+        self.assertEqual(len(chess_top), 0)
+        # poker: Alice still there
+        self.assertEqual(poker_top[0], ("Alice", 80))
+
+    def test_reset_game_clears_entire_game(self):
+        self.mlb.add_score("chess", "Alice", 50)
+        self.mlb.add_score("chess", "Bob", 40)
+
+        self.mlb.reset_game("chess")
+
+        chess_top = self.mlb.top("chess", 3)
+        self.assertEqual(len(chess_top), 0)
+
 
 if __name__ == "__main__":
     unittest.main()
